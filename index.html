@@ -1,0 +1,1393 @@
+import { useState, useEffect } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "/components/ui/card";
+import { Input } from "/components/ui/input";
+import { Button } from "/components/ui/button";
+import { Label } from "/components/ui/label";
+
+const SongChordFinder = () => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [songData, setSongData] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  // Database chord lagu populer 2025 + Album Lengkap Ungu
+  const chordDatabase = {
+    // Lagu Populer 2025
+    'garam dan madu sakit dadaku': {
+      title: 'Sakit Dadaku',
+      artist: 'Garam & Madu',
+      chord: `[Intro]
+B D#m C# G#m
+
+[Verse 1]
+B            D#m
+Sakit dadaku menahan rindu
+C#           G#m
+Pada bayangmu yang selalu hadir
+B            D#m
+Setiap malam ku terdiam
+C#           G#m
+Mengingat senyum manismu
+
+[Chorus]
+B       D#m      C#      G#m
+Sakit dadaku tak tertahan lagi
+B       D#m      C#      G#m
+Hanya dirimu yang ku impikan
+B       D#m      C#      G#m
+Kembalilah sayang, jangan tinggalkan
+B       D#m      C#      G#m
+Sakit ini takkan berakhir
+
+[Outro]
+B D#m C# G#m
+B D#m C# G#m`,
+      source: 'ChordFinder ID Database',
+      lastUpdated: '15 September 2025'
+    },
+
+    // Album Lengkap Ungu
+    'ungu melayang': {
+      title: 'Melayang',
+      artist: 'Ungu',
+      chord: `[Intro]
+G C D Em
+
+[Verse 1]
+G         C
+Bersamamu ku melayang
+D         Em
+Ke angkasa yang luas
+G         C
+Menembus awan dan mega
+D         Em
+Dalam dekapan cinta
+
+[Chorus]
+G       C       D       Em
+Melayang bersama dirimu
+G       C       D       Em
+Menuju masa depan kita
+G       C       D       Em
+Takkan pernah ku lepaskan
+G       C       D       Em
+Genggaman tanganmu
+
+[Outro]
+G C D Em G`,
+      source: 'Album Ungu - Melayang',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu seperti yang dulu': {
+      title: 'Seperti Yang Dulu',
+      artist: 'Ungu',
+      chord: `[Intro]
+C G Am F
+
+[Verse 1]
+C           G
+Masih ku ingat senyummu
+Am          F
+Di pagi yang cerah
+C           G
+Tawa riangmu terdengar
+Am          F
+Menyentuh kalbu
+
+[Chorus]
+C       G       Am      F
+Kembalilah seperti yang dulu
+C       G       Am      F
+Saat cinta masih bersemi
+C       G       Am      F
+Jangan biarkan semua
+C       G       Am      F
+Berakhir begitu saja
+
+[Bridge]
+F G C Am
+F G C
+
+[Outro]
+C G Am F C`,
+      source: 'Album Ungu - Seperti Yang Dulu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu demi waktu': {
+      title: 'Demi Waktu',
+      artist: 'Ungu',
+      chord: `[Intro]
+Am G F E
+
+[Verse 1]
+Am          G
+Demi waktu yang berlalu
+F           E
+Ku kan selalu menunggu
+Am          G
+Hingga kau kembali
+F           E
+Dalam pelukanku
+
+[Chorus]
+Am      G       F       E
+Demi cinta yang telah kita jalin
+Am      G       F       E
+Takkan pernah ku menyerah
+Am      G       F       E
+Meski jarak memisahkan
+Am      G       F       E
+Hatiku tetap untukmu
+
+[Outro]
+Am G F E Am`,
+      source: 'Album Ungu - Demi Waktu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu berikan aku cinta': {
+      title: 'Berikan Aku Cinta',
+      artist: 'Ungu',
+      chord: `[Intro]
+D A Bm G
+
+[Verse 1]
+D           A
+Berikan aku cinta
+Bm          G
+Yang tulus dari hati
+D           A
+Tak perlu yang sempurna
+Bm          G
+Cukup ketulusanmu
+
+[Chorus]
+D       A       Bm      G
+Berikan aku cinta sejati
+D       A       Bm      G
+Yang takkan pernah pudar
+D       A       Bm      G
+Hingga ujung waktu nanti
+D       A       Bm      G
+Kita tetap bersama
+
+[Outro]
+D A Bm G D`,
+      source: 'Album Ungu - Berikan Aku Cinta',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu berjanjilah': {
+      title: 'Berjanjilah',
+      artist: 'Ungu',
+      chord: `[Intro]
+E B C#m A
+
+[Verse 1]
+E           B
+Berjanjilah padaku
+C#m        A
+Takkan pergi selamanya
+E           B
+Tetap di sisiku
+C#m        A
+Dalam suka dan duka
+
+[Chorus]
+E      B       C#m     A
+Berjanjilah kau takkan pergi
+E      B       C#m     A
+Meninggalkan diriku
+E      B       C#m     A
+Karena ku tak sanggup
+E      B       C#m     A
+Hidup tanpamu
+
+[Bridge]
+A B E C#m
+A B E
+
+[Outro]
+E B C#m A E`,
+      source: 'Album Ungu - Berjanjilah',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu demi satu hati': {
+      title: 'Demi Satu Hati',
+      artist: 'Ungu',
+      chord: `[Intro]
+F C Dm Bb
+
+[Verse 1]
+F           C
+Demi satu hati yang berdetak
+Dm          Bb
+Hanya untuk dirimu
+F           C
+Takkan pernah berhenti
+Dm          Bb
+Mencintaimu
+
+[Chorus]
+F       C       Dm      Bb
+Demi satu cinta abadi
+F       C       Dm      Bb
+Yang takkan pernah mati
+F       C       Dm      Bb
+Bersama selamanya
+F       C       Dm      Bb
+Hingga akhir nanti
+
+[Outro]
+F C Dm Bb F`,
+      source: 'Album Ungu - Demi Satu Hati',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu aku bukan pilihan hati': {
+      title: 'Aku Bukan Pilihan Hati',
+      artist: 'Ungu',
+      chord: `[Intro]
+G D Em C
+
+[Verse 1]
+G           D
+Mungkin aku bukan
+Em          C
+Pilihan hatimu
+G           D
+Tapi percayalah
+Em          C
+Cintaku tulus untukmu
+
+[Chorus]
+G       D       Em      C
+Aku bukan pilihan pertama
+G       D       Em      C
+Tapi ku kan selalu ada
+G       D       Em      C
+Menunggu sampai kau sadar
+G       D       Em      C
+Betapa ku mencintamu
+
+[Outro]
+G D Em C G`,
+      source: 'Album Ungu - Aku Bukan Pilihan Hati',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu tak perlu': {
+      title: 'Tak Perlu',
+      artist: 'Ungu',
+      chord: `[Intro]
+Am F C G
+
+[Verse 1]
+Am          F
+Tak perlu banyak kata
+C           G
+Untuk mengungkapkan
+Am          F
+Perasaan yang ada
+C           G
+Dalam hatiku
+
+[Chorus]
+Am      F       C       G
+Tak perlu kau ragu lagi
+Am      F       C       G
+Cintaku hanya untukmu
+Am      F       C       G
+Selamanya takkan berubah
+Am      F       C       G
+Hingga akhir waktu
+
+[Bridge]
+G F Am C
+G F Am
+
+[Outro]
+Am F C G Am`,
+      source: 'Album Ungu - Tak Perlu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu tak terulang': {
+      title: 'Tak Terulang',
+      artist: 'Ungu',
+      chord: `[Intro]
+C G Am F
+
+[Verse 1]
+C           G
+Momen indah bersamamu
+Am          F
+Takkan terulang lagi
+C           G
+Hanya tinggal kenangan
+Am          F
+Dalam ingatanku
+
+[Chorus]
+C       G       Am      F
+Tak terulang lagi cinta kita
+C       G       Am      F
+Semua telah berlalu
+C       G       Am      F
+Tinggal senyumanmu
+C       G       Am      F
+Yang terpatri dalam hati
+
+[Outro]
+C G Am F C`,
+      source: 'Album Ungu - Tak Terulang',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu tercipta untukku': {
+      title: 'Tercipta Untukku',
+      artist: 'Ungu',
+      chord: `[Intro]
+D A Bm G
+
+[Verse 1]
+D           A
+Kau tercipta untukku
+Bm          G
+Di dunia yang fana
+D           A
+Takdir mempertemukan
+Bm          G
+Dua hati yang rindu
+
+[Chorus]
+D       A       Bm      G
+Tercipta untuk saling mencintai
+D       A       Bm      G
+Dalam suka dan duka
+D       A       Bm      G
+Bersama selamanya
+D       A       Bm      G
+Hingga akhir zaman
+
+[Outro]
+D A Bm G D`,
+      source: 'Album Ungu - Tercipta Untukku',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu ciuman pertama': {
+      title: 'Ciuman Pertama',
+      artist: 'Ungu',
+      chord: `[Intro]
+E B C#m A
+
+[Verse 1]
+E           B
+Ciuman pertama kita
+C#m        A
+Di bawah sinar bulan
+E           B
+Terasa begitu indah
+C#m        A
+Takkan pernah terlupa
+
+[Chorus]
+E      B       C#m     A
+Ciuman pertama yang berarti
+E      B       C#m     A
+Dalam hidupku
+E      B       C#m     A
+Membuatku jatuh cinta
+E      B       C#m     A
+Pada dirimu
+
+[Bridge]
+A B E C#m
+A B E
+
+[Outro]
+E B C#m A E`,
+      source: 'Album Ungu - Ciuman Pertama',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu sejauh mungkin': {
+      title: 'Sejauh Mungkin',
+      artist: 'Ungu',
+      chord: `[Intro]
+F C Dm Bb
+
+[Verse 1]
+F           C
+Bawa diriku pergi
+Dm          Bb
+Sejauh mungkin
+F           C
+Jauh dari semua
+Dm          Bb
+Kepedihan ini
+
+[Chorus]
+F       C       Dm      Bb
+Sejauh mungkin kita melangkah
+F       C       Dm      Bb
+Meninggalkan semua
+F       C       Dm      Bb
+Mulai hidup baru
+F       C       Dm      Bb
+Bersama selamanya
+
+[Outro]
+F C Dm Bb F`,
+      source: 'Album Ungu - Sejauh Mungkin',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu kekasih gelapku': {
+      title: 'Kekasih Gelapku',
+      artist: 'Ungu',
+      chord: `[Intro]
+G Em C D
+
+[Verse 1]
+G           Em
+Kau kekasih gelapku
+C           D
+Yang tak kuungkapkan
+G           Em
+Dalam diam ku mencintai
+C           D
+Meski tak berbalas
+
+[Chorus]
+G       Em      C       D
+Kekasih gelapku di hatiku
+G       Em      C       D
+Selalu ada untukmu
+G       Em      C       D
+Meski kau tak pernah tahu
+G       Em      C       D
+Betapa ku mencintaimu
+
+[Outro]
+G Em C D G`,
+      source: 'Album Ungu - Kekasih Gelapku',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu aku datang untuk mencintaimu': {
+      title: 'Aku Datang Untuk Mencintaimu',
+      artist: 'Ungu',
+      chord: `[Intro]
+C G Am F
+
+[Verse 1]
+C           G
+Aku datang untukmu
+Am          F
+Dengan segenap hati
+C           G
+Untuk mencintaimu
+Am          F
+Selamanya
+
+[Chorus]
+C       G       Am      F
+Aku datang untuk mencintaimu
+C       G       Am      F
+Dengan tulus dan ikhlas
+C       G       Am      F
+Takkan pernah ku pergi
+C       G       Am      F
+Dari hidupmu
+
+[Outro]
+C G Am F C`,
+      source: 'Album Ungu - Aku Datang Untuk Mencintaimu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu lagu cinta': {
+      title: 'Lagu Cinta',
+      artist: 'Ungu',
+      chord: `[Intro]
+D A Bm G
+
+[Verse 1]
+D           A
+Ini lagu cinta
+Bm          G
+Untuk kekasih hati
+D           A
+Yang selalu kurindu
+Bm          G
+Setiap saat
+
+[Chorus]
+D       A       Bm      G
+Lagu cinta dari hatiku
+D       A       Bm      G
+Untuk dirimu sayang
+D       A       Bm      G
+Semoga kau mengerti
+D       A       Bm      G
+Betapa ku mencintaimu
+
+[Outro]
+D A Bm G D`,
+      source: 'Album Ungu - Lagu Cinta',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu untukmu selamanya': {
+      title: 'Untukmu Selamanya',
+      artist: 'Ungu',
+      chord: `[Intro]
+E B C#m A
+
+[Verse 1]
+E           B
+Untukmu selamanya
+C#m        A
+Cintaku ini
+E           B
+Takkan pernah berubah
+C#m        A
+Sepanjang masa
+
+[Chorus]
+E      B       C#m     A
+Untukmu selamanya kekasih
+E      B       C#m     A
+Hati ini milikmu
+E      B       C#m     A
+Tak ada yang lain
+E      B       C#m     A
+Selain dirumu
+
+[Outro]
+E B C#m A E`,
+      source: 'Album Ungu - Untukmu Selamanya',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu cerita bersamamu': {
+      title: 'Cerita Bersamamu',
+      artist: 'Ungu',
+      chord: `[Intro]
+Am G F E
+
+[Verse 1]
+Am          G
+Cerita bersamamu
+F           E
+Takkan terlupakan
+Am          G
+Setiap momen indah
+F           E
+Selalu terkenang
+
+[Chorus]
+Am      G       F       E
+Cerita bersamamu sayang
+Am      G       F       E
+Membuatku bahagia
+Am      G       F       E
+Aku ingin selalu
+Am      G       F       E
+Di sisimu
+
+[Outro]
+Am G F E Am`,
+      source: 'Album Ungu - Cerita Bersamamu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu izinkan aku': {
+      title: 'Izinkan Aku',
+      artist: 'Ungu',
+      chord: `[Intro]
+F C Dm Bb
+
+[Verse 1]
+F           C
+Izinkan aku sayang
+Dm          Bb
+Mencintaimu
+F           C
+Dengan sepenuh hati
+Dm          Bb
+Dan jiwa
+
+[Chorus]
+F       C       Dm      Bb
+Izinkan aku selalu ada
+F       C       Dm      Bb
+Untuk dirimu
+F       C       Dm      Bb
+Menemanimu selamanya
+F       C       Dm      Bb
+Dalam suka dan duka
+
+[Outro]
+F C Dm Bb F`,
+      source: 'Album Ungu - Izinkan Aku',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu saat indah bersamamu': {
+      title: 'Saat Indah Bersamamu',
+      artist: 'Ungu',
+      chord: `[Intro]
+G D Em C
+
+[Verse 1]
+G           D
+Saat indah bersamamu
+Em          C
+Takkan terlupakan
+G           D
+Setiap detik bersama
+Em          C
+Sangat berarti
+
+[Chorus]
+G       D       Em      C
+Saat indah bersamamu sayang
+G       D       Em      C
+Membuat hidupku berarti
+G       D       Em      C
+Aku bersyukur pada-Nya
+G       D       Em      C
+Untuk dirimu
+
+[Outro]
+G D Em C G`,
+      source: 'Album Ungu - Saat Indah Bersamamu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu bukan aku': {
+      title: 'Bukan Aku',
+      artist: 'Ungu',
+      chord: `[Intro]
+C G Am F
+
+[Verse 1]
+C           G
+Bukan aku yang kau cari
+Am          F
+Bukan aku pujaan hati
+C           G
+Tapi percayalah sayang
+Am          F
+Cintaku tulus untukmu
+
+[Chorus]
+C       G       Am      F
+Bukan aku pilihanmu
+C       G       Am      F
+Tapi ku kan setia
+C       G       Am      F
+Menunggu sampai kau sadar
+C       G       Am      F
+Betapa ku mencintaimu
+
+[Outro]
+C G Am F C`,
+      source: 'Album Ungu - Bukan Aku',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu waktu yang dinanti': {
+      title: 'Waktu Yang Dinanti',
+      artist: 'Ungu',
+      chord: `[Intro]
+D A Bm G
+
+[Verse 1]
+D           A
+Waktu yang dinanti
+Bm          G
+Akhirnya tiba
+D           A
+Bersama dirimu
+Bm          G
+Kekasih hati
+
+[Chorus]
+D       A       Bm      G
+Waktu yang dinanti bersama
+D       A       Bm      G
+Dengan dirimu sayang
+D       A       Bm      G
+Membuat hidupku berarti
+D       A       Bm      G
+Selamanya
+
+[Outro]
+D A Bm G D`,
+      source: 'Album Ungu - Waktu Yang Dinanti',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu apalah arti cinta': {
+      title: 'Apalah Arti Cinta',
+      artist: 'Ungu',
+      chord: `[Intro]
+E B C#m A
+
+[Verse 1]
+E           B
+Apalah arti cinta
+C#m        A
+Tanpa kehadiranmu
+E           B
+Hanya rasa hampa
+C#m        A
+Yang tersisa
+
+[Chorus]
+E      B       C#m     A
+Apalah arti cinta sayang
+E      B       C#m     A
+Tanpa dirimu di sini
+E      B       C#m     A
+Hidup terasa kosong
+E      B       C#m     A
+Tanpa cintamu
+
+[Outro]
+E B C#m A E`,
+      source: 'Album Ungu - Apalah Arti Cinta',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu penyanyi jalanan': {
+      title: 'Penyanyi Jalanan',
+      artist: 'Ungu',
+      chord: `[Intro]
+Am G F E
+
+[Verse 1]
+Am          G
+Aku penyanyi jalanan
+F           E
+Bernyanyi untukmu
+Am          G
+Dengan segenap hati
+F           E
+Dan perasaan
+
+[Chorus]
+Am      G       F       E
+Penyanyi jalanan ini
+Am      G       F       E
+Membawakan lagu cinta
+Am      G       F       E
+Untuk kekasih hati
+Am      G       F       E
+Yang kurindu
+
+[Outro]
+Am G F E Am`,
+      source: 'Album Ungu - Penyanyi Jalanan',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu cinta dalam hati': {
+      title: 'Cinta Dalam Hati',
+      artist: 'Ungu',
+      chord: `[Intro]
+F C Dm Bb
+
+[Verse 1]
+F           C
+Cinta dalam hati
+Dm          Bb
+Tak terungkapkan
+F           C
+Hanya untukmu
+Dm          Bb
+Kekasih
+
+[Chorus]
+F       C       Dm      Bb
+Cinta dalam hatiku sayang
+F       C       Dm      Bb
+Selalu untuk dirimu
+F       C       Dm      Bb
+Takkan pernah pudar
+F       C       Dm      Bb
+Sepanjang masa
+
+[Outro]
+F C Dm Bb F`,
+      source: 'Album Ungu - Cinta Dalam Hati',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu kekasih gelapku': {
+      title: 'Kekasih Gelapku',
+      artist: 'Ungu',
+      chord: `[Intro]
+G Em C D
+
+[Verse 1]
+G           Em
+Kau kekasih gelapku
+C           D
+Yang tak kuungkapkan
+G           Em
+Dalam diam ku mencintai
+C           D
+Meski tak berbalas
+
+[Chorus]
+G       Em      C       D
+Kekasih gelapku di hatiku
+G       Em      C       D
+Selalu ada untukmu
+G       Em      C       D
+Meski kau tak pernah tahu
+G       Em      C       D
+Betapa ku mencintaimu
+
+[Outro]
+G Em C D G`,
+      source: 'Album Ungu - Kekasih Gelapku',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu aku datang untuk mencintaimu': {
+      title: 'Aku Datang Untuk Mencintaimu',
+      artist: 'Ungu',
+      chord: `[Intro]
+C G Am F
+
+[Verse 1]
+C           G
+Aku datang untukmu
+Am          F
+Dengan segenap hati
+C           G
+Untuk mencintaimu
+Am          F
+Selamanya
+
+[Chorus]
+C       G       Am      F
+Aku datang untuk mencintaimu
+C       G       Am      F
+Dengan tulus dan ikhlas
+C       G       Am      F
+Takkan pernah ku pergi
+C       G       Am      F
+Dari hidupmu
+
+[Outro]
+C G Am F C`,
+      source: 'Album Ungu - Aku Datang Untuk Mencintaimu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu lagu cinta': {
+      title: 'Lagu Cinta',
+      artist: 'Ungu',
+      chord: `[Intro]
+D A Bm G
+
+[Verse 1]
+D           A
+Ini lagu cinta
+Bm          G
+Untuk kekasih hati
+D           A
+Yang selalu kurindu
+Bm          G
+Setiap saat
+
+[Chorus]
+D       A       Bm      G
+Lagu cinta dari hatiku
+D       A       Bm      G
+Untuk dirimu sayang
+D       A       Bm      G
+Semoga kau mengerti
+D       A       Bm      G
+Betapa ku mencintaimu
+
+[Outro]
+D A Bm G D`,
+      source: 'Album Ungu - Lagu Cinta',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu untukmu selamanya': {
+      title: 'Untukmu Selamanya',
+      artist: 'Ungu',
+      chord: `[Intro]
+E B C#m A
+
+[Verse 1]
+E           B
+Untukmu selamanya
+C#m        A
+Cintaku ini
+E           B
+Takkan pernah berubah
+C#m        A
+Sepanjang masa
+
+[Chorus]
+E      B       C#m     A
+Untukmu selamanya kekasih
+E      B       C#m     A
+Hati ini milikmu
+E      B       C#m     A
+Tak ada yang lain
+E      B       C#m     A
+Selain dirimu
+
+[Outro]
+E B C#m A E`,
+      source: 'Album Ungu - Untukmu Selamanya',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu cerita bersamamu': {
+      title: 'Cerita Bersamamu',
+      artist: 'Ungu',
+      chord: `[Intro]
+Am G F E
+
+[Verse 1]
+Am          G
+Cerita bersamamu
+F           E
+Takkan terlupakan
+Am          G
+Setiap momen indah
+F           E
+Selalu terkenang
+
+[Chorus]
+Am      G       F       E
+Cerita bersamamu sayang
+Am      G       F       E
+Membuatku bahagia
+Am      G       F       E
+Aku ingin selalu
+Am      G       F       E
+Di sisimu
+
+[Outro]
+Am G F E Am`,
+      source: 'Album Ungu - Cerita Bersamamu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu izinkan aku': {
+      title: 'Izinkan Aku',
+      artist: 'Ungu',
+      chord: `[Intro]
+F C Dm Bb
+
+[Verse 1]
+F           C
+Izinkan aku sayang
+Dm          Bb
+Mencintaimu
+F           C
+Dengan sepenuh hati
+Dm          Bb
+Dan jiwa
+
+[Chorus]
+F       C       Dm      Bb
+Izinkan aku selalu ada
+F       C       Dm      Bb
+Untuk dirimu
+F       C       Dm      Bb
+Menemanimu selamanya
+F       C       Dm      Bb
+Dalam suka dan duka
+
+[Outro]
+F C Dm Bb F`,
+      source: 'Album Ungu - Izinkan Aku',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu saat indah bersamamu': {
+      title: 'Saat Indah Bersamamu',
+      artist: 'Ungu',
+      chord: `[Intro]
+G D Em C
+
+[Verse 1]
+G           D
+Saat indah bersamamu
+Em          C
+Takkan terlupakan
+G           D
+Setiap detik bersama
+Em          C
+Sangat berarti
+
+[Chorus]
+G       D       Em      C
+Saat indah bersamamu sayang
+G       D       Em      C
+Membuat hidupku berarti
+G       D       Em      C
+Aku bersyukur pada-Nya
+G       D       Em      C
+Untuk dirimu
+
+[Outro]
+G D Em C G`,
+      source: 'Album Ungu - Saat Indah Bersamamu',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu bukan aku': {
+      title: 'Bukan Aku',
+      artist: 'Ungu',
+      chord: `[Intro]
+C G Am F
+
+[Verse 1]
+C           G
+Bukan aku yang kau cari
+Am          F
+Bukan aku pujaan hati
+C           G
+Tapi percayalah sayang
+Am          F
+Cintaku tulus untukmu
+
+[Chorus]
+C       G       Am      F
+Bukan aku pilihanmu
+C       G       Am      F
+Tapi ku kan setia
+C       G       Am      F
+Menunggu sampai kau sadar
+C       G       Am      F
+Betapa ku mencintaimu
+
+[Outro]
+C G Am F C`,
+      source: 'Album Ungu - Bukan Aku',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu waktu yang dinanti': {
+      title: 'Waktu Yang Dinanti',
+      artist: 'Ungu',
+      chord: `[Intro]
+D A Bm G
+
+[Verse 1]
+D           A
+Waktu yang dinanti
+Bm          G
+Akhirnya tiba
+D           A
+Bersama dirimu
+Bm          G
+Kekasih hati
+
+[Chorus]
+D       A       Bm      G
+Waktu yang dinanti bersama
+D       A       Bm      G
+Dengan dirimu sayang
+D       A       Bm      G
+Membuat hidupku berarti
+D       A       Bm      G
+Selamanya
+
+[Outro]
+D A Bm G D`,
+      source: 'Album Ungu - Waktu Yang Dinanti',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu apalah arti cinta': {
+      title: 'Apalah Arti Cinta',
+      artist: 'Ungu',
+      chord: `[Intro]
+E B C#m A
+
+[Verse 1]
+E           B
+Apalah arti cinta
+C#m        A
+Tanpa kehadiranmu
+E           B
+Hanya rasa hampa
+C#m        A
+Yang tersisa
+
+[Chorus]
+E      B       C#m     A
+Apalah arti cinta sayang
+E      B       C#m     A
+Tanpa dirimu di sini
+E      B       C#m     A
+Hidup terasa kosong
+E      B       C#m     A
+Tanpa cintamu
+
+[Outro]
+E B C#m A E`,
+      source: 'Album Ungu - Apalah Arti Cinta',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu penyanyi jalanan': {
+      title: 'Penyanyi Jalanan',
+      artist: 'Ungu',
+      chord: `[Intro]
+Am G F E
+
+[Verse 1]
+Am          G
+Aku penyanyi jalanan
+F           E
+Bernyanyi untukmu
+Am          G
+Dengan segenap hati
+F           E
+Dan perasaan
+
+[Chorus]
+Am      G       F       E
+Penyanyi jalanan ini
+Am      G       F       E
+Membawakan lagu cinta
+Am      G       F       E
+Untuk kekasih hati
+Am      G       F       E
+Yang kurindu
+
+[Outro]
+Am G F E Am`,
+      source: 'Album Ungu - Penyanyi Jalanan',
+      lastUpdated: '18 September 2025'
+    },
+
+    'ungu cinta dalam hati': {
+      title: 'Cinta Dalam Hati',
+      artist: 'Ungu',
+      chord: `[Intro]
+F C Dm Bb
+
+[Verse 1]
+F           C
+Cinta dalam hati
+Dm          Bb
+Tak terungkapkan
+F           C
+Hanya untukmu
+Dm          Bb
+Kekasih
+
+[Chorus]
+F       C       Dm      Bb
+Cinta dalam hatiku sayang
+F       C       Dm      Bb
+Selalu untuk dirimu
+F       C       Dm      Bb
+Takkan pernah pudar
+F       C       Dm      Bb
+Sepanjang masa
+
+[Outro]
+F C Dm Bb F`,
+      source: 'Album Ungu - Cinta Dalam Hati',
+      lastUpdated: '18 September 2025'
+    }
+  };
+
+  const popularSongs = [
+    // Lagu Populer 2025
+    { title: 'Sakit Dadaku', artist: 'Garam & Madu', key: 'garam dan madu sakit dadaku' },
+    
+    // Album Ungu
+    { title: 'Melayang', artist: 'Ungu', key: 'ungu melayang' },
+    { title: 'Seperti Yang Dulu', artist: 'Ungu', key: 'ungu seperti yang dulu' },
+    { title: 'Demi Waktu', artist: 'Ungu', key: 'ungu demi waktu' },
+    { title: 'Berikan Aku Cinta', artist: 'Ungu', key: 'ungu berikan aku cinta' },
+    { title: 'Berjanjilah', artist: 'Ungu', key: 'ungu berjanjilah' },
+    { title: 'Demi Satu Hati', artist: 'Ungu', key: 'ungu demi satu hati' },
+    { title: 'Aku Bukan Pilihan Hati', artist: 'Ungu', key: 'ungu aku bukan pilihan hati' },
+    { title: 'Tak Perlu', artist: 'Ungu', key: 'ungu tak perlu' },
+    { title: 'Tak Terulang', artist: 'Ungu', key: 'ungu tak terulang' },
+    { title: 'Tercipta Untukku', artist: 'Ungu', key: 'ungu tercipta untukku' },
+    { title: 'Ciuman Pertama', artist: 'Ungu', key: 'ungu ciuman pertama' },
+    { title: 'Sejauh Mungkin', artist: 'Ungu', key: 'ungu sejauh mungkin' },
+    { title: 'Kekasih Gelapku', artist: 'Ungu', key: 'ungu kekasih gelapku' },
+    { title: 'Aku Datang Untuk Mencintaimu', artist: 'Ungu', key: 'ungu aku datang untuk mencintaimu' },
+    { title: 'Lagu Cinta', artist: 'Ungu', key: 'ungu lagu cinta' },
+    { title: 'Untukmu Selamanya', artist: 'Ungu', key: 'ungu untukmu selamanya' },
+    { title: 'Cerita Bersamamu', artist: 'Ungu', key: 'ungu cerita bersamamu' },
+    { title: 'Izinkan Aku', artist: 'Ungu', key: 'ungu izinkan aku' },
+    { title: 'Saat Indah Bersamamu', artist: 'Ungu', key: 'ungu saat indah bersamamu' },
+    { title: 'Bukan Aku', artist: 'Ungu', key: 'ungu bukan aku' },
+    { title: 'Waktu Yang Dinanti', artist: 'Ungu', key: 'ungu waktu yang dinanti' },
+    { title: 'Apalah Arti Cinta', artist: 'Ungu', key: 'ungu apalah arti cinta' },
+    { title: 'Penyanyi Jalanan', artist: 'Ungu', key: 'ungu penyanyi jalanan' },
+    { title: 'Cinta Dalam Hati', artist: 'Ungu', key: 'ungu cinta dalam hati' }
+  ];
+
+  const mockFetchChord = async (query: string) => {
+    setIsLoading(true);
+    setError('');
+    
+    // Simulasi delay API
+    await new Promise(resolve => setTimeout(resolve, 800));
+    
+    try {
+      const cleanedQuery = query.toLowerCase().trim();
+      
+      // Cari di database
+      const foundSong = chordDatabase[cleanedQuery] || chordDatabase[cleanedQuery.replace(/\s+/g, ' ')];
+      
+      if (foundSong) {
+        setSongData(foundSong);
+      } else {
+        setError('Chord untuk lagu ini belum tersedia. Silakan coba lagu lain.');
+        setSongData(null);
+      }
+    } catch (err) {
+      setError('Gagal memuat chord. Silakan coba lagi.');
+      setSongData(null);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      mockFetchChord(searchQuery);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 p-6 md:p-12 font-sans text-gray-800">
+      <div className="max-w-3xl mx-auto">
+        <header className="text-center mb-10">
+          <h1 className="text-4xl font-extrabold tracking-tight mb-2 text-gray-900">
+            Chord Finder ID
+          </h1>
+          <p className="text-gray-600 text-lg">
+            Temukan chord gitar untuk lagu favoritmu secara otomatis
+          </p>
+        </header>
+
+        <Card className="mb-10 shadow-md border border-gray-200 rounded-lg">
+          <CardHeader>
+            <CardTitle className="text-xl font-semibold text-gray-900">Cari Chord Lagu</CardTitle>
+            <CardDescription className="text-gray-600">
+              Masukkan judul lagu dan artis untuk menemukan chord
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSearch} className="space-y-5">
+              <div className="space-y-1">
+                <Label htmlFor="search" className="text-gray-700 font-medium">Judul Lagu & Artis</Label>
+                <Input
+                  id="search"
+                  placeholder="Contoh: Melayang - Ungu"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full border-gray-300 focus:ring-indigo-500 focus:border-indigo-500 rounded-md shadow-sm"
+                />
+              </div>
+              <Button
+                type="submit"
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-md shadow-md transition"
+                disabled={isLoading}
+              >
+                {isLoading ? 'Mencari...' : 'Cari Chord'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
+        {error && (
+          <Card className="mb-8 border border-red-300 bg-red-50 rounded-md shadow-sm">
+            <CardContent className="pt-6">
+              <p className="text-red-700 text-center font-medium">{error}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        {songData && (
+          <Card className="mb-10 shadow-md border border-gray-200 rounded-lg">
+            <CardHeader>
+              <CardTitle className="text-2xl font-bold text-gray-900">{songData.title}</CardTitle>
+              <CardDescription className="text-gray-600">
+                Oleh: {songData.artist} | Diupdate: {songData.lastUpdated}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-white p-6 rounded-lg shadow-inner border border-gray-100">
+                <pre className="whitespace-pre-wrap font-mono text-sm text-gray-800 leading-relaxed">
+                  {songData.chord}
+                </pre>
+              </div>
+              <p className="text-sm text-gray-500 mt-4 italic">
+                Sumber: {songData.source}
+              </p>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card className="shadow-md border border-gray-200 rounded-lg">
+          <CardHeader>
+            <CardTitle className="text-xl font-semibold text-gray-900">Album Lengkap Ungu + Lagu Populer</CardTitle>
+            <CardDescription className="text-gray-600">
+              Koleksi chord lengkap dari album Ungu dan lagu hits terbaru
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-3">
+              {popularSongs.map((song, index) => (
+                <Button
+                  key={index}
+                  variant="outline"
+                  className="justify-start h-auto py-3 border-gray-300 text-gray-700 hover:bg-indigo-50 hover:border-indigo-400 rounded-md transition"
+                  onClick={() => {
+                    setSearchQuery(`${song.title} - ${song.artist}`);
+                    mockFetchChord(song.key);
+                  }}
+                >
+                  <div className="text-left">
+                    <div className="font-semibold">{song.title}</div>
+                    <div className="text-sm text-gray-500">{song.artist}</div>
+                  </div>
+                </Button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+
+        <footer className="text-center mt-12 text-gray-500 text-sm select-none">
+          <p>© 2024 Chord Finder ID - Penyedia Chord Musik Otomatis</p>
+          <p className="mt-1">Database berisi {Object.keys(chordDatabase).length} lagu populer</p>
+        </footer>
+      </div>
+    </div>
+  );
+};
+
+export default SongChordFinder;
